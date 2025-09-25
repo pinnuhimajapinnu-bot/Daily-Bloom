@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Daily Bloom — Extended Dashboard</title>
+  <style>
+    :root{
+      --accent:#27ae60;
+      --muted:#66707a;
+      --card-bg: rgba(255,255,255,0.9);
+      --glass: rgba(255,255,255,0.18);
+      --radius:18px;
+      --maxw:1000px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;padding:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: linear-gradient(180deg, rgba(251,244,255,0.7), rgba(235,250,245,0.7)), url('https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+      -webkit-font-smoothing:antialiased;color:#163542;
+      min-height:100vh;display:flex;align-items:center;justify-content:center;padding:30px;
+    }
+
+    /* App container */
+    .app{width:100%;max-width:var(--maxw);background:var(--card-bg);border-radius:20px;box-shadow:0 20px 60px rgba(8,19,30,0.35);overflow:hidden;display:grid;grid-template-columns:320px 1fr}
+
+    /* Sidebar */
+    .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.55));padding:24px;backdrop-filter: blur(6px)}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,#ffe6f0,#e8f8f1);display:flex;align-items:center;justify-content:center;font-size:26px}
+    h1{font-size:18px;margin:0}
+    p.sub{margin:6px 0 18px;color:var(--muted);font-size:13px}
+
+    nav{display:flex;flex-direction:column;gap:8px}
+    .nav-item{padding:10px 12px;border-radius:12px;cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:600}
+    .nav-item.active{background:linear-gradient(90deg,#fff8f4,#eefdf6);box-shadow:inset 0 -1px 0 rgba(0,0,0,0.03)}
+
+    .sidebar .small{display:flex;gap:8px;margin-top:18px}
+    .big-btn{display:block;width:100%;padding:10px;border-radius:12px;border:none;background:var(--accent);color:white;font-weight:700;cursor:pointer;margin-top:12px}
+
+    /* Main area */
+    .main{padding:26px;overflow:auto}
+    .header{display:flex;justify-content:space-between;align-items:center}
+    .header .welcome{font-size:22px;font-weight:700}
+    .header .actions{display:flex;gap:10px;align-items:center}
+    .streak-badge{background:linear-gradient(90deg,#fff4e6,#fff7f0);padding:8px 12px;border-radius:12px;font-weight:700;color:#d35400}
+
+    /* Dashboard grid */
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+    .card{background:var(--glass);padding:16px;border-radius:14px;min-height:90px;display:flex;flex-direction:column;justify-content:space-between}
+    .card h3{margin:0;font-size:15px}
+    .card p{margin:6px 0 0;color:var(--muted);font-size:13px}
+
+    /* Tasks and lists */
+    .tasks{grid-column:span 2}
+    .task-input{display:flex;gap:10px}
+    .task-input input{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(0,0,0,0.08)}
+    .task{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;margin-top:8px;background:linear-gradient(180deg,#ffffff,#fbfbfb)}
+
+    /* Pages hidden by default */
+    .page{display:none}
+    .page.active{display:block}
+
+    /* Forms and controls */
+    .control-row{display:flex;gap:10px;align-items:center}
+    label{font-size:13px;color:var(--muted)}
+    input[type="number"],input[type="text"],select{padding:10px;border-radius:10px;border:1px solid rgba(0,0,0,0.08)}
+    .btn{padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:white;font-weight:700;cursor:pointer}
+
+    /* Reports */
+    .report{display:flex;gap:12px;align-items:center}
+    .report .stat{background:white;padding:12px;border-radius:12px;min-width:120px;text-align:center}
+
+    /* Aesthetic images */
+    .hero-image{width:100%;height:160px;border-radius:12px;background-size:cover;background-position:center;margin-top:12px}
+
+    /* Modal / signup */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);z-index:50}
+    .modal .card{width:420px;padding:20px}
+    .close{float:right;cursor:pointer}
+
+    /* Responsive */
+    @media (max-width:980px){.app{grid-template-columns:1fr} .grid{grid-template-columns:repeat(2,1fr)} }
+    @media (max-width:640px){.grid{grid-template-columns:1fr} .sidebar{display:none}} 
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Daily Bloom</h1>
+          <p class="sub">Healthy habits, beautiful days</p>
+        </div>
+      </div>
+
+      <nav>
+        <div class="nav-item active" data-page="dashboard">🏠 Dashboard</div>
+        <div class="nav-item" data-page="calories">🍽 Calories</div>
+        <div class="nav-item" data-page="meditation">🧘 Meditation</div>
+        <div class="nav-item" data-page="sleep">😴 Sleep Mode</div>
+        <div class="nav-item" data-page="exercise">🏃 Exercise & Steps</div>
+        <div class="nav-item" data-page="reports">📊 Reports</div>
+        <div class="nav-item" data-page="tasks">📝 Tasks</div>
+      </nav>
+
+      <div class="small">
+        <button class="big-btn" id="openSignup">Sign Up / Profile</button>
+      </div>
+
+      <div style="margin-top:18px;font-size:13px;color:var(--muted)">Invite friends to join your streak</div>
+      <button class="big-btn" id="inviteBtn" style="margin-top:8px">Invite</button>
+
+      <div style="margin-top:24px;color:var(--muted);font-size:13px">Version 1.0 — Local only</div>
+    </aside>
+
+    <main class="main">
+      <div class="header">
+        <div class="welcome">Welcome back, <span id="profileName">Friend</span> 🌼</div>
+        <div class="actions">
+          <div class="streak-badge">🔥 Streak: <span id="streakCount">0</span></div>
+        </div>
+      </div>
+
+      <!-- DASHBOARD PAGE -->
+      <section id="dashboard" class="page active">
+        <div class="hero-image" id="hero" style="background-image:url('https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1600&q=80')"></div>
+
+        <div class="grid">
+          <div class="card">
+            <h3>My Day — Quick Summary</h3>
+            <p id="todaySummary">No data yet. Add meals, start meditation, record steps and sleep to get a summary.</p>
+          </div>
+
+          <div class="card">
+            <h3>Calories (today)</h3>
+            <p><strong id="todayCalories">0</strong> kcal</p>
+          </div>
+
+          <div class="card">
+            <h3>Meditation (today)</h3>
+            <p><span id="todayMedit">0</span> min</p>
+          </div>
+
+          <div class="card">
+            <h3>Steps (today)</h3>
+            <p><span id="todaySteps">0</span> steps</p>
+          </div>
+
+          <div class="card">
+            <h3>Sleep last night</h3>
+            <p><span id="lastSleep">Not set</span></p>
+          </div>
+
+          <div class="card">
+            <h3>Tasks Completed (today)</h3>
+            <p><span id="tasksDone">0</span> / <span id="tasksTotal">0</span></p>
+          </div>
+
+          <div class="card tasks" style="grid-column:span 3">
+            <h3>Quick Tasks</h3>
+            <div class="task-input">
+              <input id="quickTaskInput" placeholder="Add a quick task and press Enter" />
+              <button class="btn" id="addQuick">Add</button>
+            </div>
+            <div id="quickTaskList" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CALORIES PAGE -->
+      <section id="calories" class="page">
+        <h2>Calories & Food — single-item lookup</h2>
+        <p class="sub">Enter one food item at a time. The app has some built-in values; you can also specify your own calories. Save each meal to build daily reports.</p>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
+          <input id="foodName" placeholder="Food name (e.g., Apple)" />
+          <select id="foodPreset">
+            <option value="">-- choose sample --</option>
+            <option value="Apple">Apple</option>
+            <option value="Banana">Banana</option>
+            <option value="Egg">Egg (boiled)</option>
+            <option value="Rice">Cooked Rice (1 cup)</option>
+            <option value="Chicken">Chicken Breast (100g)</option>
+          </select>
+          <input type="number" id="foodCalories" placeholder="Calories (kcal)" />
+          <button class="btn" id="lookupFood">Lookup / Add</button>
+        </div>
+
+        <div style="margin-top:12px" id="foodResult"></div>
+
+        <div style="margin-top:18px">
+          <label>Enter your weight (kg) — used to estimate whether food intake is healthy for you today:</label>
+          <div style="display:flex;gap:10px;margin-top:8px;align-items:center">
+            <input type="number" id="userWeight" placeholder="Weight in kg" />
+            <button class="btn" id="saveWeight">Save</button>
+          </div>
+        </div>
+
+        <div style="margin-top:16px">
+          <h3>Today's Meals</h3>
+          <div id="mealsList"></div>
+        </div>
+      </section>
+
+      <!-- MEDITATION PAGE -->
+      <section id="meditation" class="page">
+        <h2>Meditation & Timers</h2>
+        <p class="sub">Set a meditation duration and start. A simple alarm will sound when time is up. You can also schedule a recurring reminder.</p>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input type="number" id="medMinutes" placeholder="Minutes" />
+          <button class="btn" id="startMedit">Start</button>
+          <button class="btn" id="stopMedit" style="background:#e74c3c">Stop</button>
+        </div>
+        <div style="margin-top:12px">Elapsed: <span id="medElapsed">0</span> s</div>
+
+        <h3 style="margin-top:16px">Set daily reminder</h3>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input type="time" id="medReminder" />
+          <button class="btn" id="saveMedReminder">Save Reminder</button>
+        </div>
+      </section>
+
+      <!-- SLEEP PAGE -->
+      <section id="sleep" class="page">
+        <h2>Sleep Mode</h2>
+        <p class="sub">Set a sleep start time. When that time arrives the app will switch to the Sleep page and mark sleep started. You can also press the "Go to Sleep" button to manually start sleep mode now.</p>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input type="time" id="sleepTime" />
+          <button class="btn" id="setSleepTime">Set Sleep Time</button>
+          <button class="btn" id="goSleep" style="background:#6c5ce7">Go to Sleep now</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Last sleep duration (hours):</label>
+          <input type="number" id="sleepHours" placeholder="e.g., 7.5" />
+          <button class="btn" id="saveSleep">Save</button>
+        </div>
+      </section>
+
+      <!-- EXERCISE PAGE -->
+      <section id="exercise" class="page">
+        <h2>Exercise & Steps</h2>
+        <p class="sub">Track daily steps and add exercise minutes. Data accumulates per-day and contributes to weekly reports.</p>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input type="number" id="stepsInput" placeholder="Steps today" />
+          <button class="btn" id="saveSteps">Save Steps</button>
+          <input type="number" id="exMinutes" placeholder="Exercise min" />
+          <button class="btn" id="saveExercise">Save Exercise</button>
+        </div>
+
+        <div style="margin-top:12px">History (last 7 days): <div id="stepsHistory"></div></div>
+      </section>
+
+      <!-- REPORTS PAGE -->
+      <section id="reports" class="page">
+        <h2>Reports</h2>
+        <p class="sub">Daily, weekly and monthly reports are computed from saved data in local storage.</p>
+
+        <div style="display:flex;gap:12px;margin-top:12px" class="report">
+          <div class="stat">Today<br><strong id="repTodayCalories">0</strong> kcal</div>
+          <div class="stat">This Week<br><strong id="repWeekCalories">0</strong> kcal</div>
+          <div class="stat">This Month<br><strong id="repMonthCalories">0</strong> kcal</div>
+        </div>
+
+        <div style="margin-top:16px">
+          <h3>Weekly Breakdown (last 7 days)</h3>
+          <div id="weekList"></div>
+        </div>
+      </section>
+
+      <!-- TASKS PAGE -->
+      <section id="tasks" class="page">
+        <h2>Tasks & Streaks</h2>
+        <p class="sub">Add tasks for today. Mark them done to complete your daily set and build a streak.</p>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input id="taskText" placeholder="Add task (e.g., Drink water)" />
+          <button class="btn" id="addTaskBtn">Add Task</button>
+        </div>
+        <div id="todayTaskList" style="margin-top:12px"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Signup modal -->
+  <div id="signupModal" class="modal" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3>Sign up / Profile</h3>
+        <div class="close" id="closeSignup">✕</div>
+      </div>
+      <label>Name</label>
+      <input id="profileInput" placeholder="Your name" style="width:100%;margin-top:8px" />
+      <label style="margin-top:8px">Age</label>
+      <input type="number" id="profileAge" style="width:100%;margin-top:8px" />
+      <label style="margin-top:8px">Height (cm)</label>
+      <input type="number" id="profileHeight" style="width:100%;margin-top:8px" />
+      <label style="margin-top:8px">Weight (kg)</label>
+      <input type="number" id="profileWeight" style="width:100%;margin-top:8px" />
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button class="btn" id="saveProfile">Save</button>
+        <button class="btn" id="closeProfile" style="background:#95a5a6">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="alarmSound">
+    <source src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=" type="audio/wav">
+  </audio>
+
+  <script>
+    // ---------- Utility & persistence ----------
+    const $ = id => document.getElementById(id);
+    const todayKey = (d=new Date()) => d.toISOString().slice(0,10);
+
+    function loadState(){
+      return JSON.parse(localStorage.getItem('dailyBloom')) || {meals:{},tasks:{},profile:{},streak:0,history:{}};
+    }
+    function saveState(s){localStorage.setItem('dailyBloom',JSON.stringify(s));}
+    let state = loadState();
+
+    // ---------- Navigation ----------
+    document.querySelectorAll('.nav-item').forEach(el=>el.addEventListener('click', ()=>{
+      document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+      el.classList.add('active');
+      const page = el.dataset.page;
+      document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+      document.getElementById(page).classList.add('active');
+    }));
+
+    // ---------- Signup / Profile ----------
+    $('openSignup').addEventListener('click', ()=>$('signupModal').style.display='flex');
+    $('closeSignup').addEventListener('click', ()=>$('signupModal').style.display='none');
+    $('closeProfile').addEventListener('click', ()=>$('signupModal').style.display='none');
+    $('saveProfile').addEventListener('click', ()=>{
+      const p = {name:$('profileInput').value||'Friend',age:+$('profileAge').value||0,height:+$('profileHeight').value||0,weight:+$('profileWeight').value||0};
+      state.profile = p; saveState(state); $('profileName').textContent = p.name; $('signupModal').style.display='none';
+    });
+
+    // initialize profile if present
+    if(state.profile && state.profile.name) $('profileName').textContent = state.profile.name;
+
+    // ---------- Food calorie lookup & meals ----------
+    const foodDB = {
+      'Apple':52,'Banana':105,'Egg':78,'Rice':206,'Chicken':165
+    };
+
+    $('foodPreset').addEventListener('change', e=>{$('foodName').value = e.target.value; if(e.target.value) $('foodCalories').value = foodDB[e.target.value] || ''});
+
+    function addMeal(name, calories){
+      const day = todayKey();
+      state.meals[day] = state.meals[day] || [];
+      state.meals[day].push({name,calories});
+      // update history totals
+      state.history[day] = state.history[day] || {calories:0,steps:0,med:0,sleep:0,tasksDone:0};
+      state.history[day].calories += calories;
+      saveState(state); renderMeals();renderDashboard(); renderReports();
+    }
+
+    $('lookupFood').addEventListener('click', ()=>{
+      const name = $('foodName').value.trim();
+      let cal = Number($('foodCalories').value) || 0;
+      if(!name){alert('Enter food name');return}
+      if(!cal){ // try db
+        cal = foodDB[name] || 0;
+      }
+      const healthyText = evaluateHealthForToday(cal);
+      $('foodResult').innerHTML = `<strong>${name}</strong> — ${cal} kcal — <em>${healthyText}</em> <button class='btn' id='saveMealBtn'>Save meal</button>`;
+      document.getElementById('saveMealBtn').addEventListener('click', ()=>{ addMeal(name,cal); $('foodResult').textContent='Saved!' });
+    });
+
+    function evaluateHealthForToday(cal){
+      // simple heuristic: compare with recommended daily calories based on weight (very rough)
+      const w = (state.profile && state.profile.weight) || (+$('userWeight').value || 0);
+      const recommended = w ? Math.round(25 * w) : 2000; // rough 25 kcal per kg
+      if(!w) return 'Enter weight to evaluate healthiness.';
+      if(cal > recommended*0.5) return 'Large single item for you — consider smaller portion';
+      if(cal > recommended*0.2) return 'Moderate portion';
+      return 'Light / healthy portion';
+    }
+
+    $('saveWeight').addEventListener('click', ()=>{ const v = +$('userWeight').value; if(v){ state.profile = state.profile || {}; state.profile.weight = v; saveState(state); alert('Weight saved') } else alert('Enter weight') });
+
+    function renderMeals(){
+      const day = todayKey(); const meals = state.meals[day] || [];
+      $('mealsList').innerHTML = meals.map(m=>`<div style="padding:8px;border-radius:8px;background:#fff;margin-top:6px">${m.name} — ${m.calories} kcal</div>`).join('') || '<div style="color:var(--muted)">No meals yet</div>';
+    }
+
+    // ---------- Meditation ----------
+    let medTimer = null, medStart = 0, medTarget = 0;
+    $('startMedit').addEventListener('click', ()=>{
+      const mins = Math.abs( Math.floor( +$('medMinutes').value || 0));
+      if(!mins){alert('Enter minutes'); return}
+      medStart = Date.now(); medTarget = mins*60*1000; $('medElapsed').textContent='0';
+      medTimer = setInterval(()=>{ const elapsed = Date.now()-medStart; $('medElapsed').textContent = Math.floor(elapsed/1000); if(elapsed>=medTarget){clearInterval(medTimer); medTimer=null; onMeditComplete(mins);} }, 500);
+    });
+    $('stopMedit').addEventListener('click', ()=>{ if(medTimer){clearInterval(medTimer); medTimer=null; alert('Meditation stopped');} });
+
+    function onMeditComplete(mins){
+      // store med minutes
+      const day = todayKey(); state.history[day] = state.history[day] || {calories:0,steps:0,med:0,sleep:0,tasksDone:0}; state.history[day].med += mins; saveState(state); renderDashboard(); renderReports();
+      playAlarm(); notify('Meditation complete', `You meditated ${mins} min`);
+    }
+
+    // reminder for meditation
+    $('saveMedReminder').addEventListener('click', ()=>{
+      const t = $('medReminder').value; if(!t) return alert('Pick a time'); localStorage.setItem('medReminder', t); alert('Meditation reminder saved'); scheduleDailyReminder('medReminder','Time to meditate!');
+    });
+
+    // ---------- Sleep scheduling ----------
+    let sleepTimerId = null;
+    $('setSleepTime').addEventListener('click', ()=>{
+      const val = $('sleepTime').value; if(!val) return alert('Pick time'); localStorage.setItem('sleepTime', val); scheduleSleep(val); alert('Sleep time saved');
+    });
+    $('goSleep').addEventListener('click', ()=>{ startSleepMode(); });
+    $('saveSleep').addEventListener('click', ()=>{ const h = +$('sleepHours').value; if(h>0){ const day = todayKey(); state.history[day] = state.history[day] || {calories:0,steps:0,med:0,sleep:0,tasksDone:0}; state.history[day].sleep = h; saveState(state); renderDashboard(); renderReports(); alert('Sleep saved'); } else alert('Enter hours'); });
+
+    function scheduleSleep(timeStr){ // timeStr HH:MM
+      if(sleepTimerId) clearTimeout(sleepTimerId);
+      const now = new Date(); const [hh,mm] = timeStr.split(':').map(Number); const target = new Date(now.getFullYear(),now.getMonth(),now.getDate(),hh,mm);
+      if(target <= now) target.setDate(target.getDate()+1);
+      const ms = target - now; sleepTimerId = setTimeout(()=>{ startSleepMode(); }, ms);
+    }
+
+    function startSleepMode(){
+      // switch to sleep page and mark
+      document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+      const el = Array.from(document.querySelectorAll('.nav-item')).find(n=>n.dataset.page==='sleep'); if(el) el.classList.add('active');
+      document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+      $('sleep').classList.add('active');
+      playAlarm(); notify('Sleep mode started','Good night — sleep mode is on');
+    }
+
+    // ---------- Exercise / Steps ----------
+    $('saveSteps').addEventListener('click', ()=>{
+      const s = Math.max(0, Math.floor(+$('stepsInput').value || 0)); const day = todayKey(); state.history[day] = state.history[day] || {calories:0,steps:0,med:0,sleep:0,tasksDone:0}; state.history[day].steps = s; saveState(state); renderDashboard(); renderReports(); renderStepsHistory();
+    });
+    $('saveExercise').addEventListener('click', ()=>{
+      const m = Math.max(0, Math.floor(+$('exMinutes').value || 0)); const day = todayKey(); state.history[day] = state.history[day] || {calories:0,steps:0,med:0,sleep:0,tasksDone:0}; state.history[day].exercise = (state.history[day].exercise||0)+m; saveState(state); renderDashboard(); renderReports();
+    });
+
+    function renderStepsHistory(){
+      const days = lastNDates(7); const out = days.map(d=>{ const h = state.history[d]||{}; return `<div style='padding:6px;margin-top:6px;background:#fff;border-radius:8px'>${d}: ${h.steps||0} steps</div>` }).join(''); $('stepsHistory').innerHTML = out;
+    }
+
+    function lastNDates(n){ const arr=[]; for(let i=0;i<n;i++){ const d=new Date(); d.setDate(d.getDate()-i); arr.push(d.toISOString().slice(0,10)); } return arr; }
+
+    // ---------- Tasks & Streaks ----------
+    function todayTasks(){ const day=todayKey(); state.tasks[day]=state.tasks[day]||[]; return state.tasks[day]; }
+    function renderTasks(){ const list = todayTasks(); $('todayTaskList').innerHTML = list.map((t,i)=>`<div class='task'><div>${t.text}</div><div><input type='checkbox' data-i='${i}' ${t.done?'checked':''}></div></div>`).join('')||'<div style="color:var(--muted)">No tasks</div>';
+      document.querySelectorAll('#todayTaskList input[type=checkbox]').forEach(cb=>cb.addEventListener('change',e=>{const i=+e.target.dataset.i; state.tasks[todayKey()][i].done = e.target.checked; // update tasksDone
+        const done = state.tasks[todayKey()].filter(x=>x.done).length; state.history[todayKey()] = state.history[todayKey()]||{calories:0,steps:0,med:0,sleep:0,tasksDone:0}; state.history[todayKey()].tasksDone = done; // if all tasks done -> streak++
+        const total = state.tasks[todayKey()].length; if(done===total && total>0){ state.streak = (state.streak||0)+1; notify('Streak!','You completed all tasks for the day — streak increased'); }
+        saveState(state); renderDashboard(); renderReports(); })) }
+
+    $('addTaskBtn').addEventListener('click', ()=>{ const txt=$('taskText').value.trim(); if(!txt) return; todayTasks().push({text:txt,done:false}); saveState(state); $('taskText').value=''; renderTasks(); renderDashboard(); renderReports(); });
+
+    $('addQuick').addEventListener('click', ()=>{ const txt=$('quickTaskInput').value.trim(); if(!txt) return; todayTasks().push({text:txt,done:false}); saveState(state); $('quickTaskInput').value=''; renderTasks(); renderDashboard(); renderReports(); renderQuickList(); });
+
+    function renderQuickList(){ const arr = todayTasks(); $('quickTaskList').innerHTML = arr.slice(0,6).map(t=>`<div style='padding:6px;margin-top:6px;background:#fff;border-radius:8px'>${t.text}</div>`).join(''); }
+
+    // ---------- Reports ----------
+    function renderReports(){
+      const day = todayKey(); const todayCal = (state.history[day] && state.history[day].calories) || 0; $('repTodayCalories').textContent = todayCal;
+      // week: last 7 days
+      const days = lastNDates(30); const week = days.slice(0,7); const weekSum = week.reduce((s,d)=>s + ((state.history[d] && state.history[d].calories)||0),0); $('repWeekCalories').textContent = weekSum;
+      // month: same month as today
+      const monthDates = days.filter(d=>d.slice(0,7)===day.slice(0,7)); const monthSum = monthDates.reduce((s,d)=>s + ((state.history[d] && state.history[d].calories)||0),0); $('repMonthCalories').textContent = monthSum;
+
+      // weekly breakdown
+      $('weekList').innerHTML = week.map(d=>{ const h=state.history[d]||{}; return `<div style='padding:8px;border-radius:8px;background:#fff;margin-top:6px'>${d}: ${h.calories||0} kcal — steps: ${h.steps||0} — med: ${h.med||0} min</div>` }).join('');
+    }
+
+    // ---------- Dashboard rendering ----------
+    function renderDashboard(){
+      const day = todayKey(); const h = state.history[day]||{};
+      $('todayCalories').textContent = h.calories||0; $('todayMedit').textContent = h.med||0; $('todaySteps').textContent = h.steps||0; $('lastSleep').textContent = h.sleep? (h.sleep+' hrs'):'Not saved';
+      const tasks = state.tasks[day]||[]; $('tasksTotal').textContent = tasks.length; $('tasksDone').textContent = tasks.filter(t=>t.done).length; $('streakCount').textContent = state.streak||0;
+
+      // summary sentence
+      const summary = [];
+      if(h.calories) summary.push(`${h.calories} kcal consumed`);
+      if(h.steps) summary.push(`${h.steps} steps`);
+      if(h.med) summary.push(`${h.med} min meditation`);
+      if(h.sleep) summary.push(`${h.sleep} hrs sleep`);
+      $('todaySummary').textContent = summary.length? summary.join(' · '): 'No activity recorded today yet.';
+    }
+
+    // ---------- Notifications & alarm ----------
+    function playAlarm(){ const a=$('alarmSound'); try{ a.play().catch(()=>{}); }catch(e){}
+    }
+    function notify(title, body){ if(!('Notification' in window)){ alert(`${title}\n${body}`); return }
+      if(Notification.permission==='granted'){ new Notification(title,{body}); } else if(Notification.permission!=='denied'){ Notification.requestPermission().then(p=>{ if(p==='granted') new Notification(title,{body}); else alert(body); }) }
+    }
+
+    // schedule daily reminder helper
+    function scheduleDailyReminder(key, message){ const t = localStorage.getItem(key); if(!t) return; const [hh,mm] = t.split(':').map(Number); const now=new Date(); let target=new Date(now.getFullYear(),now.getMonth(),now.getDate(),hh,mm); if(target<now) target.setDate(target.getDate()+1); const ms = target-now; setTimeout(()=>{ notify('Reminder',message); scheduleDailyReminder(key,message); }, ms); }
+
+    // ---------- Invite / share ----------
+    $('inviteBtn').addEventListener('click', ()=>{
+      if(navigator.share){ navigator.share({title:'Join my Daily Bloom streak',text:'Join me on Daily Bloom and build healthy habits!',url:location.href}).catch(()=>{}); } else { prompt('Share this message with friends:','Join my Daily Bloom streak!'); }
+    });
+
+    // ---------- Initial render & scheduling ----------
+    renderMeals(); renderTasks(); renderQuickList(); renderDashboard(); renderReports(); renderStepsHistory();
+    // schedule med reminder and sleep if present
+    if(localStorage.getItem('medReminder')) scheduleDailyReminder('medReminder','Time to meditate!');
+    if(localStorage.getItem('sleepTime')) scheduleSleep(localStorage.getItem('sleepTime'));
+
+    // ask for notification permission early (but politely)
+    if('Notification' in window && Notification.permission==='default'){
+      setTimeout(()=>{ Notification.requestPermission().catch(()=>{}); }, 2000);
+    }
+
+    // keep saving state on unload
+    window.addEventListener('beforeunload', ()=> saveState(state));
+
+    // small UX: pressing Enter on inputs
+    document.querySelectorAll('input').forEach(inp=>inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ const btn = inp.closest('section')?.querySelector('button.btn'); if(btn) btn.click(); } }));
+  </script>
+</body>
+</html>

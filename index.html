@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login / Signup</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      padding: 0;
+     background: linear-gradient(180deg, rgba(251,244,255,0.7), rgba(235,250,245,0.7)), url('https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .container {
+      background: rgba(0, 0, 0, 0.5);
+      color:#fff;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.3);
+      width: 350px;
+      text-align: center;
+      transition: 0.3s;
+    }
+
+    input {
+  width: 90%;
+  padding: 10px;
+  margin: 10px 0;
+  border: none;                      /* remove border */
+  border-radius: 8px;
+  font-size: 14px;
+  background: rgba(255,255,255,0.2); /* semi-transparent input */
+  color: #fff;                       /* white text */
+}
+input::placeholder {
+  color: #ddd;                       /* softer placeholder */
+}
+
+
+    h2 { margin-bottom: 20px; color: #333; }
+    
+    button { width: 95%; padding: 10px; background: #392b; border: none; color: white; font-size: 16px; border-radius: 8px; cursor: pointer; margin-top: 10px; }
+    button:hover { background: #392b; }
+    .link { margin-top: 15px; display: block; font-size: 14px; color: #f1c40f; cursor: pointer; text-decoration: underline; }
+    .message { margin-top: 10px; font-size: 14px; color: red; }
+  </style>
+</head>
+<body>
+  <div class="container" id="form-container">
+    <h2 id="form-title">Login</h2>
+
+    <!-- Login Form -->
+    <form id="login-form">
+      <input type="text" id="login-username" placeholder="Username" required><br>
+      <input type="password" id="login-password" placeholder="Password" required><br>
+      <button type="submit">Login</button>
+      <span class="link" onclick="showForgot()">Forgot Password?</span>
+      <span class="link" onclick="showSignup()">Don't have an account? Sign Up</span>
+      <div class="message" id="login-msg"></div>
+    </form>
+
+    <!-- Signup Form -->
+    <form id="signup-form" style="display:none;">
+      <input type="text" id="signup-username" placeholder="Username" required><br>
+      <input type="email" id="signup-email" placeholder="Email" required><br>
+      <input type="password" id="signup-password" placeholder="Password" required><br>
+      <button type="submit">Sign Up</button>
+      <span class="link" onclick="showLogin()">Already have an account? Login</span>
+      <div class="message" id="signup-msg"></div>
+    </form>
+
+    <!-- Forgot Password Form -->
+    <form id="forgot-form" style="display:none;">
+      <input type="email" id="forgot-email" placeholder="Enter your email" required><br>
+      <button type="submit">Reset Password</button>
+      <span class="link" onclick="showLogin()">Back to Login</span>
+      <div class="message" id="forgot-msg"></div>
+    </form>
+  </div>
+
+  <script>
+    const loginForm = document.getElementById("login-form");
+    const signupForm = document.getElementById("signup-form");
+    const forgotForm = document.getElementById("forgot-form");
+    const formTitle = document.getElementById("form-title");
+
+    const loginMsg = document.getElementById("login-msg");
+    const signupMsg = document.getElementById("signup-msg");
+    const forgotMsg = document.getElementById("forgot-msg");
+
+    function showLogin() { formTitle.innerText = "Login"; loginForm.style.display = "block"; signupForm.style.display = "none"; forgotForm.style.display = "none"; loginMsg.innerText = ""; }
+    function showSignup() { formTitle.innerText = "Sign Up"; signupForm.style.display = "block"; loginForm.style.display = "none"; forgotForm.style.display = "none"; signupMsg.innerText = ""; }
+    function showForgot() { formTitle.innerText = "Forgot Password"; forgotForm.style.display = "block"; loginForm.style.display = "none"; signupForm.style.display = "none"; forgotMsg.innerText = ""; }
+
+    function getUsers() { return JSON.parse(localStorage.getItem("users")) || []; }
+    function saveUsers(users) { localStorage.setItem("users", JSON.stringify(users)); }
+
+    // Login
+    loginForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const user = document.getElementById("login-username").value;
+      const pass = document.getElementById("login-password").value;
+      const users = getUsers();
+      const found = users.find(u => u.username === user && u.password === pass);
+
+      if(found) {
+        // Save current user in localStorage
+        localStorage.setItem("currentUser", user);
+        // Redirect to dashboard
+        window.location.href = "dashboard.html";
+      } else {
+        loginMsg.style.color = "red";
+        loginMsg.innerText = "Account not found. Please sign up.";
+      }
+    });
+
+    // Signup
+    signupForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const user = document.getElementById("signup-username").value;
+      const email = document.getElementById("signup-email").value;
+      const pass = document.getElementById("signup-password").value;
+      let users = getUsers();
+      const exists = users.find(u => u.username === user);
+
+      if (exists) {
+        signupMsg.style.color = "red";
+        signupMsg.innerText = "Username already exists. Try another.";
+      } else {
+        users.push({ username: user, email: email, password: pass });
+        saveUsers(users);
+        signupMsg.style.color = "green";
+        signupMsg.innerText = "Account created successfully! Please login.";
+      }
+      // After checking login credentials
+if(found) {
+    // Save current user in localStorage
+    localStorage.setItem("currentUser", user);
+    // Redirect to the Daily Bloom dashboard
+    window.location.href = "dashboard.html";  // <-- change this to your dashboard page filename
+} else {
+    loginMsg.style.color = "red";
+    loginMsg.innerText = "Account not found. Please sign up.";
+}
+
+    });
+
+    // Forgot password
+    forgotForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const email = document.getElementById("forgot-email").value;
+      const users = getUsers();
+      const found = users.find(u => u.email === email);
+      if (found) {
+        forgotMsg.style.color = "green";
+        forgotMsg.innerText = "Password reset link sent to: " + email;
+      } else {
+        forgotMsg.style.color = "red";
+        forgotMsg.innerText = "Email not found. Please sign up.";
+      }
+    });
+    
+  </script>
+</body>
+</html>
